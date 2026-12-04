@@ -597,7 +597,11 @@ To use co-design workshop to confirm PDPA expectations, partner requirements, an
 
 # 5. Open Questions for the Owner
 
-*Raised 4 Dec 2026 during development of push notifications. These affect how announcements, reminders and nudges (Sections 2.3.7.4 and 2.3.8) are sent. Automatic alerts triggered by member activity (new messages, responses to listings, hours to confirm, credits earned) do not depend on these answers.*
+*Raised 4 Dec 2026 during development.*
+
+## 5.1 Notifications and communications
+
+*Questions 1–4 affect how announcements, reminders and nudges (Sections 2.3.7.4 and 2.3.8) are sent. Automatic alerts triggered by member activity (new messages, responses to listings, hours to confirm, credits earned) do not depend on these answers.*
 
 1. **Central communications owner:** Will there be a central team (e.g. the internal research team, the AIBYML team, or Community Navigators) that owns outgoing community messages such as announcements and reminders, or should each staff member post their own?
 
@@ -612,5 +616,28 @@ To use co-design workshop to confirm PDPA expectations, partner requirements, an
    *Answer:*
 
 4. **Quiet hours and frequency limits:** Are there times when notifications must not be sent (e.g. no pushes after 9pm), or limits on how often a member is contacted (e.g. at most one nudge per month)?
+
+   *Answer:*
+
+## 5.2 Matching process
+
+*The MVP works like a noticeboard: members browse offers and requests, chat, and agree an exchange (Section 2.3.4–2.3.5). Automated matching is listed as an MVP non-goal (Section 1.3.2), so any change below needs the owner's decision.*
+
+5. **How should requests be matched with helpers?** Options considered:
+
+   | Model | How it works | Trade-offs |
+   |---|---|---|
+   | **A. Noticeboard (current)** | Members browse listings, chat and choose each other | Slow, but builds relationships; requester controls who comes to their home |
+   | **B. Helper accepts ("Uber-style")** | A request (with estimated hours) is sent to qualified helpers nearby; the first to tap "I'll help" takes it, and the requester can approve or decline | Fast; less chance to build trust before meeting |
+   | **C. Central allocation** | A Community Navigator (or, later, an AI agent suggesting matches for human approval) assigns a helper | Helps seniors who cannot use the app; volunteers must still agree, and requesters lose some choice |
+
+   **Proposed approach for discussion:** use **B for Tier 1 services only** (e.g. groceries, tech help, conversation buddies), with requests passed to a Community Navigator if no one accepts within a set time (e.g. 24 hours). Keep **A for Tier 2 and Tier 3 services** (home visits, childminding, transport), so members still chat and choose before sharing an address (Section 2.3.4.1). Offer **C through Community Navigators** for seniors who do not use the app.
+
+   Sub-questions:
+   - Is moving beyond the noticeboard model acceptable for the MVP, or should it wait for V2?
+   - Which services, if any, should allow "first helper to accept" matching?
+   - Should requesters always approve the helper before the exchange is confirmed?
+   - If no helper responds, who takes over, and after how long?
+   - May an AI agent suggest matches, and must a Navigator approve every suggestion?
 
    *Answer:*
