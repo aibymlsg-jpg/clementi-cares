@@ -1,0 +1,18 @@
+-- Optional Seed Script for Local/Staging Supabase Testing
+-- Run after creating test users in Supabase Auth, or adapt the UUIDs below to match auth.users IDs.
+-- Note: Inserting into auth.users automatically triggers `handle_new_user()`, creating profiles with 5.0 HP
+-- and recording the initial_grant in `public.hp_ledger`.
+
+-- Example: Update sample user profiles after signup
+-- update public.profiles
+-- set
+--   full_name = 'Auntie Mei Lin',
+--   mobile_number = '+65 9123 4567',
+--   postal_code = '520201',
+--   planning_area = 'Tampines',
+--   nearest_mrt = 'Tampines',
+--   skills_offered = array['Meal Prep', 'Language Help', 'Elderly Care'],
+--   help_needed = array['Home Repair', 'Tech Support', 'Errands'],
+--   bio = 'Retired primary school teacher staying near Tampines Hub. Happy to cook Peranakan soup or practice Mandarin!',
+--   onboarding_completed = true
+-- where id = '00000000-0000-0000-0000-000000000001';
