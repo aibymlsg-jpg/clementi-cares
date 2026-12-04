@@ -7,6 +7,7 @@ import { Coins, RefreshCw, ShieldAlert, Sparkles, X } from "lucide-react";
 import { useTimebank } from "@/context/TimebankProvider";
 import { formatHp } from "@/lib/constants";
 import { BottomNav } from "./BottomNav";
+import { InstallPrompt } from "./InstallPrompt";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -24,8 +25,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useTimebank();
 
   useEffect(() => {
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV === "production") {
+      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+    } else {
+      // Avoid stale cached bundles while developing.
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => regs.forEach((r) => r.unregister()))
+        .catch(() => undefined);
     }
   }, []);
 
@@ -167,6 +175,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         )}
+
+        {!hideChrome && <InstallPrompt />}
 
         <main className={`flex-1 ${hideChrome ? "" : "px-4 pt-3 pb-24"}`}>{children}</main>
 
