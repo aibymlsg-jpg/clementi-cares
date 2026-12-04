@@ -12,6 +12,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useTimebank } from "@/context/TimebankProvider";
+import { NotificationSettings } from "./NotificationSettings";
 import {
   AVAILABILITY_WINDOWS,
   formatHp,
@@ -399,6 +400,8 @@ export function ProfileClient() {
           </button>
         </form>
       )}
+
+      <NotificationSettings />
 
       {/* Reviews Section (Mockup 2) */}
       <section className="space-y-2">

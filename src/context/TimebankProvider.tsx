@@ -16,6 +16,7 @@ import {
   DEMO_THREADS,
   toSummary,
 } from "@/lib/demo/seedData";
+import { disablePush, kickNotificationDispatch } from "@/lib/push/client";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import {
   adminAdjustBalanceRpc,
@@ -419,6 +420,7 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
         const supabase = getSupabaseBrowserClient();
         if (!supabase) return null;
         const thread = await openOrCreateThread(supabase, listing, activeProfile.id);
+        kickNotificationDispatch();
         await loadSupabaseData();
         return thread.id;
       }
@@ -456,6 +458,7 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
         const supabase = getSupabaseBrowserClient();
         if (!supabase) return;
         await sendChatMessage(supabase, threadId, activeProfile.id, body);
+        kickNotificationDispatch();
         await loadSupabaseData();
         return;
       }
@@ -489,6 +492,7 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
         const supabase = getSupabaseBrowserClient();
         if (!supabase) return;
         await recordExchangeHoursRpc(supabase, threadId, hours, note, enhancedConsent, buddyName);
+        kickNotificationDispatch();
         await loadSupabaseData();
         setToast(`Sent ${hours.toFixed(1)} hrs for confirmation!`);
         return;
@@ -558,6 +562,7 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
         const supabase = getSupabaseBrowserClient();
         if (!supabase) return;
         await confirmExchangeRpc(supabase, exchangeId);
+        kickNotificationDispatch();
         await loadSupabaseData();
         setToast("Exchange confirmed & HP credits transferred! Chat locked.");
         return;
@@ -955,6 +960,7 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
         const supabase = getSupabaseBrowserClient();
         if (!supabase) return;
         await createAnnouncement(supabase, activeProfile.id, title, body, tag);
+        kickNotificationDispatch();
         await loadSupabaseData();
         setToast("Announcement published!");
         return;
@@ -975,6 +981,8 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     if (mode === "supabase") {
       const supabase = getSupabaseBrowserClient();
+      // Shared phones: stop this device receiving the previous member's alerts.
+      await disablePush(supabase).catch(() => undefined);
       await supabase?.auth.signOut();
       await loadSupabaseData();
     }
