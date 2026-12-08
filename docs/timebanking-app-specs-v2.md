@@ -43,7 +43,7 @@ This follows common timebank mechanics used by networks like **hOurworld**, whe
 
 ### 1.3.2 MVP Non-Goals
 
-- Automated matching/AI recommendations (can be a V2 feature)
+- Automated matching/AI recommendations (can be a V2 feature). Confirmed by the client on 8 Dec 2026: the prototype matches only on the noticeboard, where members tap to respond to an offer or a request (see Section 5.2).
 
 - Full integration with government systems (evaluate later)
 
@@ -68,6 +68,14 @@ This follows common timebank mechanics used by networks like **hOurworld**, whe
 ### 2.1.3 System Admin (internal research team and AIBYML team)
 
 - Configuration, audit logs, access control, data retention settings.
+
+- One admin role covers three areas (client decision, 8 Dec 2026):
+
+  - **Content admin:** owns announcements to members, sent to all members or to targeted groups (groups to be specified later).
+
+  - **UI admin:** the usual admin screens in the app.
+
+  - **Membership admin:** managing members and their accounts.
 
 ## 2.2 Core Concepts and Definitions
 
@@ -237,7 +245,7 @@ Admin views:
 
 ### 2.3.8 Communications and engagement
 
-- Announcements: orientations, community events, success stories.
+- Announcements: orientations, community events, success stories. An admin owns announcement content and can send each announcement to all members or to targeted groups (groups to be specified later; see Section 5.1, question 1).
 
 - Lightweight nudges: “Your request has no responses—broaden time window?”
 
@@ -605,7 +613,7 @@ To use co-design workshop to confirm PDPA expectations, partner requirements, an
 
 1. **Central communications owner:** Will there be a central team (e.g. the internal research team, the AIBYML team, or Community Navigators) that owns outgoing community messages such as announcements and reminders, or should each staff member post their own?
 
-   *Answer:*
+   *Answer (client decision, 8 Dec 2026):* An **admin** takes the role of owning the content of announcements to members. When posting, the admin can choose to send an announcement to **all members** or to **targeted groups**. The target groups will be specified later. The same admin also handles UI admin and membership admin (Section 2.1.3).
 
 2. **AI agent involvement:** Should an AI agent be allowed to draft or send notifications (e.g. inactive-member nudges, suggested offers and requests)? If yes, must a human approve each message before it is sent?
 
@@ -640,4 +648,4 @@ To use co-design workshop to confirm PDPA expectations, partner requirements, an
    - If no helper responds, who takes over, and after how long?
    - May an AI agent suggest matches, and must a Navigator approve every suggestion?
 
-   *Answer:*
+   *Answer (client decision, 8 Dec 2026):* For the prototype, matching happens **only on the noticeboard (Model A)**. A match is made when a member actively taps to respond to a listing, from either side: a helper responds to a **request** (demand side), or a member in need responds to an **offer** (supply side). There is no automatic dispatch to helpers (Model B) and no central or AI allocation (Model C) in the prototype; these stay as possible V2 features (Section 1.3.2).

@@ -15,23 +15,37 @@ A mobile-first, PWA-ready intergenerational neighbourhood timebanking platform f
 3. **Onboarding, Consent & Walkthrough**
    - Registration capturing name, SG mobile, postal code, preferred language, emergency contact, caregiver/senior/volunteer tags, skills, interests, mobility constraints, and availability.
    - Mandatory Community Rules, PDPA Privacy Notice, and Safety Disclaimer consent screens + interactive 3-step App Walkthrough.
-4. **Community Directory, Explore Profiles & Smart Matching**
-   - **Dual Offers & Requests Directory** (`Draft / Published / Paused / Closed`) with category, language, setting (`public` / `home` / `remote`), weekday/weekend filters, and **Automated Smart Matching Engine** (`src/lib/matching/engine.ts`).
+4. **Noticeboard Matching, Directory & Explore Profiles**
+   - **Matching is member-driven on the noticeboard** (client decision, 8 Dec 2026; see spec Section 5.2). A match happens only when a member actively taps to respond to a listing, from either side:
+     - **Demand side:** a member posts a **Request**, and a helper taps to respond to it.
+     - **Supply side:** a member posts an **Offer**, and a neighbour who needs help taps to respond to it.
+   - There is **no automatic dispatch** to helpers and **no central or AI allocation** in the prototype; these remain possible V2 features.
+   - **Dual Offers & Requests Directory** (`Draft / Published / Paused / Closed`) with category, language, setting (`public` / `home` / `remote`) and weekday/weekend filters.
+   - **"Best match" sorting** (`src/lib/matching/engine.ts`) ranks listings by topic, proximity, language and schedule fit and shows a relevance score. It only helps members browse; it never creates a match by itself.
    - **Explore Neighbours** (`/explore`) with profile detail modals showing tenure, star ratings, Offers vs Requests bar counts, and reviews.
    - **7 Approved Categories & 37 Qualifying Services** with **Tier 1 / 2 / 3 Risk Matrix** & `"What I can't do"` scope boundaries (`src/lib/clementi/catalog.ts`).
 5. **In-App Chat, Record Hours & Safeguarding**
    - Listing-tied chat (`/exchanges`) with quick reply templates, approximate-address privacy guard, **`±0.5h` Record Hours** confirmation flow, **automatic chat lock** after completion, and **Gratitude Reviews**.
    - Flagging/reporting (`unsafe`, `spam`, `inappropriate`, `no-show`, `boundary_violation`, `hours_disagreement`), Navigator/Admin Dispute Queue, Inactive Member Nudges, and Announcements (`/admin`).
+   - **Announcements:** an admin owns announcement content (client decision, 8 Dec 2026). The same admin also handles UI admin and membership admin. Planned: send to all members or to targeted groups, with the groups to be specified later. The prototype currently sends every announcement to all members.
 
 ## Local Setup
 
 ```bash
-cd /Users/yeeyuanng/.gemini/antigravity/scratch/kampung-timebank
 npm install
-npm run dev
+npm run dev        # http://localhost:3000
+npm run typecheck  # optional: TypeScript check
 ```
 
-Apply `supabase/migrations/202611270001_init_kampung_timebank.sql` to your Supabase project and copy `.env.example` to `.env.local` (or leave `.env.local` unset to explore Demo Mode with pre-seeded Clementi personas).
+- **Demo Mode:** leave `.env.local` unset to explore the app with pre-seeded Clementi personas (no Supabase needed).
+- **Supabase:** copy `.env.example` to `.env.local`, fill in your project keys, then apply the migrations in `supabase/migrations/` in order:
+  1. `202611270001_init_kampung_timebank.sql` (core schema, ledger, roles)
+  2. `202612040001_push_notifications.sql` (push notifications, see below)
+
+## Documentation
+
+- Product specification and open questions for the owner: [`docs/timebanking-app-specs-v2.md`](docs/timebanking-app-specs-v2.md)
+- Build roadmap (web app, phases and open decisions): [`docs/roadmap.md`](docs/roadmap.md)
 
 ## Push Notifications (iOS & Android)
 
