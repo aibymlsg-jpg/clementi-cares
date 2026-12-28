@@ -3,7 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Clock, Mail, QrCode, Sparkles } from "lucide-react";
+import { ArrowLeft, ChevronDown, Mail, QrCode, Sparkles } from "lucide-react";
+import { CommunityBanner } from "./CommunityBanner";
 import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export function AuthClient() {
@@ -76,44 +77,43 @@ export function AuthClient() {
       </Link>
 
       <div className="text-center space-y-2">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-clementi-400 text-slate-950 flex items-center justify-center shadow-md">
-          <Clock className="w-7 h-7" />
-        </div>
+        <CommunityBanner />
         <h1 className="text-xl font-extrabold text-slate-900">Clementi Cares (TBC)</h1>
         <p className="text-xs text-slate-600">
-          Start with <span className="font-extrabold text-care-700">5.0 Starter HP</span> · 1
-          credit = 1 hour (0.5h minimum)
+          Start with <span className="font-extrabold text-care-700">5.0 HP</span> · 1 HP = 1 hour
         </p>
       </div>
 
-      <div className="rounded-2xl bg-care-50 border border-care-200 p-3.5 text-xs text-care-900 flex items-start gap-2.5">
-        <QrCode className="w-5 h-5 text-care-600 shrink-0 mt-0.5" />
-        <div>
-          <p className="font-bold">Orientation QR Invite Flow</p>
-          <p className="text-[11px] text-care-800 mt-0.5">
-            Verify your email on the spot during orientation to activate your personal account and
-            start exchanging hours.
-          </p>
-        </div>
-      </div>
+      <details className="group rounded-2xl bg-care-50 border border-care-200 p-3.5 text-xs text-care-900">
+        <summary className="flex cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
+          <QrCode className="w-5 h-5 text-care-600 shrink-0" />
+          <span className="flex-1">Joining at an orientation?</span>
+          <ChevronDown className="w-4 h-4 text-care-600 transition-transform group-open:rotate-180" />
+        </summary>
+        <p className="mt-2 text-sm text-care-800">
+          Verify your email on the spot during orientation to activate your personal account and
+          start exchanging hours.
+        </p>
+      </details>
 
       {!configured && (
-        <div className="rounded-2xl bg-clementi-100 border border-clementi-400 p-4 text-xs text-slate-900 space-y-2">
-          <div className="flex items-center gap-1.5 font-extrabold">
-            <Sparkles className="w-4 h-4 text-clementi-700" />
-            Local Demo Mode Active
-          </div>
-          <p className="text-[11px] leading-relaxed">
+        <details className="group rounded-2xl bg-clementi-100 border border-clementi-400 p-3.5 text-xs text-slate-900">
+          <summary className="flex cursor-pointer list-none items-center gap-2.5 font-bold [&::-webkit-details-marker]:hidden">
+            <Sparkles className="w-5 h-5 text-clementi-700 shrink-0" />
+            <span className="flex-1">Demo mode</span>
+            <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
+          </summary>
+          <p className="mt-2 text-sm leading-relaxed">
             Supabase keys are not configured yet. You can preview the orientation onboarding,
             consents, and walkthrough right now.
           </p>
           <Link
             href="/onboarding"
-            className="inline-block bg-slate-900 text-clementi-300 font-bold px-3.5 py-2 rounded-xl"
+            className="mt-2 inline-block bg-slate-900 text-clementi-300 font-bold px-3.5 py-2 rounded-xl"
           >
             Preview Registration & Walkthrough →
           </Link>
-        </div>
+        </details>
       )}
 
       <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-soft space-y-4">

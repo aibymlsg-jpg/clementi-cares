@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
+  ChevronDown,
   ArrowLeft,
   CheckCircle2,
   Clock,
@@ -571,12 +572,15 @@ export function ExchangesClient() {
   // Threads & Exchanges List View
   return (
     <div className="space-y-3">
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-1">
-        <h2 className="text-sm font-extrabold text-slate-900">Your Chats & Exchanges</h2>
-        <p className="text-xs text-slate-500">
+      <details className="group bg-white rounded-2xl border border-slate-200 px-4 py-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-extrabold text-slate-900 [&::-webkit-details-marker]:hidden">
+          How exchanges work
+          <ChevronDown className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" />
+        </summary>
+        <p className="mt-2 text-sm text-slate-600">
           Arrange meeting details in chat, record hours in 0.5h steps, and confirm to transfer HP.
         </p>
-      </div>
+      </details>
 
       {threads.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">

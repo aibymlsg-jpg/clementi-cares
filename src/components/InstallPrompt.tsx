@@ -38,6 +38,7 @@ function recentlyDismissed(): boolean {
 export function InstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [showIosHelp, setShowIosHelp] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
   const [hidden, setHidden] = useState(true);
 
   useEffect(() => {
@@ -90,19 +91,35 @@ export function InstallPrompt() {
   return (
     <section
       aria-label="Install Clementi Cares app"
-      className="mx-4 mt-3 rounded-2xl border border-clementi-500/50 bg-white p-4 shadow-md"
+      className="mx-4 mt-3 rounded-2xl border border-clementi-500/50 bg-white p-3 shadow-md"
     >
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/icons/icon-192.png" alt="" className="h-12 w-12 shrink-0 rounded-xl" />
+        <img src="/icons/icon-192.png" alt="" className="h-9 w-9 shrink-0 rounded-lg" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-extrabold text-slate-950">
-            Add Clementi Cares to your phone
+          <h2 className="text-sm font-extrabold text-slate-950">
+            Add to your phone
           </h2>
-          <p className="mt-0.5 text-sm text-slate-700">
-            Open it from your home screen like any other app.
-          </p>
         </div>
+        {deferred ? (
+          <button
+            type="button"
+            onClick={install}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-sm font-bold text-white"
+          >
+            <Download className="h-4 w-4" />
+            Install
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowSteps((v) => !v)}
+            aria-expanded={showSteps}
+            className="rounded-xl bg-slate-900 px-3 py-2 text-sm font-bold text-white"
+          >
+            {showSteps ? "Hide" : "Show how"}
+          </button>
+        )}
         <button
           type="button"
           onClick={dismiss}
@@ -113,16 +130,7 @@ export function InstallPrompt() {
         </button>
       </div>
 
-      {deferred ? (
-        <button
-          type="button"
-          onClick={install}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-base font-extrabold text-white"
-        >
-          <Download className="h-5 w-5" />
-          Install app
-        </button>
-      ) : (
+      {!deferred && showSteps && (
         <ol className="mt-3 space-y-2 text-sm font-semibold text-slate-800">
           <li className="flex items-center gap-2">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-clementi-400 text-xs font-extrabold">

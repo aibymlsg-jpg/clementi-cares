@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  ChevronDown,
   Clock,
   Flag,
   Lock,
@@ -12,6 +13,7 @@ import {
   Megaphone,
   MessageCircle,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Star,
 } from "lucide-react";
@@ -25,6 +27,7 @@ import { formatHp, LANGUAGES_LIST } from "@/lib/constants";
 import { scoreListingForMember } from "@/lib/matching/engine";
 import type { Listing, LocationType, ServiceCategory } from "@/lib/types";
 import { CategoryPill } from "./CategoryPill";
+import { CommunityBanner } from "./CommunityBanner";
 import { ReportModal } from "./ReportModal";
 
 type DirectoryTab = "request" | "offer" | "mine";
@@ -51,6 +54,11 @@ export function DashboardClient() {
   const [search, setSearch] = useState("");
   const [reportTarget, setReportTarget] = useState<Listing | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const activeFilterCount = [category, languageFilter, locationFilter, scheduleFilter].filter(
+    (f) => f !== "All"
+  ).length;
 
   const filteredListings = useMemo(() => {
     if (!profile) return [];
@@ -125,17 +133,21 @@ export function DashboardClient() {
     return (
       <div className="py-6 space-y-4">
         <div className="rounded-3xl bg-clementi-400 text-slate-950 p-6 shadow-soft space-y-3">
-          <div className="inline-flex items-center gap-1.5 bg-white/70 px-3 py-1 rounded-full text-xs font-extrabold">
-            <Sparkles className="w-3.5 h-3.5 text-care-700" />
-            Clementi Intergenerational TimeBank
-          </div>
+          <CommunityBanner />
           <h2 className="text-2xl font-extrabold leading-tight">
-            1 Hour Given = 1 HP Earned. Build a caring Clementi.
+            Give an hour. Get an hour.
           </h2>
-          <p className="text-xs text-slate-800 leading-relaxed">
-            Exchange practical errands, tech support, companionship, and skills with neighbours in
-            Clementi. New members start with <strong>5.0 HP credits</strong>.
-          </p>
+          <details className="group text-sm text-slate-800">
+            <summary className="flex cursor-pointer list-none items-center gap-1 py-1 font-bold [&::-webkit-details-marker]:hidden">
+              How it works
+              <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="mt-1 leading-relaxed">
+              Exchange practical errands, tech support, companionship, and skills with neighbours in
+              Clementi. 1 hour given = 1 HP earned. New members start with{" "}
+              <strong>5.0 HP credits</strong>.
+            </p>
+          </details>
           <Link
             href="/auth"
             className="inline-flex items-center justify-center gap-2 w-full bg-slate-900 text-clementi-300 font-extrabold text-sm py-3 px-4 rounded-xl"
@@ -150,17 +162,20 @@ export function DashboardClient() {
 
   return (
     <div className="space-y-3.5">
-      {/* Community Announcement Strip */}
+      <CommunityBanner />
+
+      {/* Community Announcement: title only, tap to read */}
       {announcements[0] && (
-        <div className="rounded-2xl bg-care-50 border border-care-200 px-3.5 py-2.5 flex items-start gap-2.5">
-          <Megaphone className="w-4 h-4 text-care-600 shrink-0 mt-0.5" />
-          <div className="min-w-0">
-            <p className="text-xs font-extrabold text-care-950 truncate">
+        <details className="group rounded-2xl bg-care-50 border border-care-200 px-3.5 py-3">
+          <summary className="flex cursor-pointer list-none items-center gap-2.5 [&::-webkit-details-marker]:hidden">
+            <Megaphone className="w-4 h-4 text-care-600 shrink-0" />
+            <span className="min-w-0 flex-1 truncate text-xs font-extrabold text-care-950 group-open:whitespace-normal">
               {announcements[0].title}
-            </p>
-            <p className="text-[11px] text-care-800 line-clamp-2">{announcements[0].body}</p>
-          </div>
-        </div>
+            </span>
+            <ChevronDown className="w-4 h-4 text-care-600 shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <p className="mt-2 text-sm text-care-800 leading-relaxed">{announcements[0].body}</p>
+        </details>
       )}
 
       {/* Segmented Directory Switch: Requests / Offers / My Listings */}
@@ -187,7 +202,7 @@ export function DashboardClient() {
         ))}
       </div>
 
-      {/* Search + Smart Match Sort */}
+      {/* Search + Filters toggle */}
       <div className="flex items-center gap-2">
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -199,86 +214,101 @@ export function DashboardClient() {
             className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-white border border-slate-200 focus:outline-none focus:ring-2 focus:ring-clementi-400"
           />
         </div>
-        <select
-          aria-label="Sort listings"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as SortMode)}
-          className="text-xs font-bold bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800"
-        >
-          <option value="match">Smart Match</option>
-          <option value="newest">Newest</option>
-          <option value="hours">Shortest Hrs</option>
-        </select>
-      </div>
-
-      {/* Attribute Filters (Language / Location Type / Weekday-Weekend) */}
-      <div className="grid grid-cols-3 gap-1.5">
-        <select
-          aria-label="Filter by language"
-          value={languageFilter}
-          onChange={(e) => setLanguageFilter(e.target.value)}
-          className="text-[11px] font-semibold bg-white border border-slate-200 rounded-xl px-2 py-1.5"
-        >
-          <option value="All">All Languages</option>
-          {LANGUAGES_LIST.map((l) => (
-            <option key={l} value={l}>
-              {l}
-            </option>
-          ))}
-        </select>
-
-        <select
-          aria-label="Filter by setting"
-          value={locationFilter}
-          onChange={(e) => setLocationFilter(e.target.value as LocationType | "All")}
-          className="text-[11px] font-semibold bg-white border border-slate-200 rounded-xl px-2 py-1.5"
-        >
-          <option value="All">Any Setting</option>
-          <option value="public">Public Place</option>
-          <option value="home">Home Visit</option>
-          <option value="remote">Remote</option>
-        </select>
-
-        <select
-          aria-label="Filter by schedule"
-          value={scheduleFilter}
-          onChange={(e) => setScheduleFilter(e.target.value as "All" | "Weekdays" | "Weekends")}
-          className="text-[11px] font-semibold bg-white border border-slate-200 rounded-xl px-2 py-1.5"
-        >
-          <option value="All">Any Day</option>
-          <option value="Weekdays">Weekdays</option>
-          <option value="Weekends">Weekends</option>
-        </select>
-      </div>
-
-      {/* Category Chips */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         <button
           type="button"
-          onClick={() => setCategory("All")}
-          className={`shrink-0 text-xs font-bold px-3 py-1.5 rounded-full border ${
-            category === "All"
-              ? "bg-slate-900 text-white border-slate-900"
-              : "bg-white text-slate-600 border-slate-200"
-          }`}
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+          aria-controls="listing-filters"
+          className="inline-flex items-center gap-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800"
         >
-          All Categories
+          <SlidersHorizontal className="w-4 h-4" />
+          Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
         </button>
-        {SERVICE_CATEGORIES_META.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => setCategory(cat.id)}
-            className={`shrink-0 text-xs font-bold px-3 py-1.5 rounded-full border ${
-              category === cat.id
-                ? "bg-care-600 text-white border-care-600"
-                : "bg-white text-slate-700 border-slate-200"
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
       </div>
+
+      {showFilters && (
+        <div id="listing-filters" className="space-y-2.5">
+          <select
+            aria-label="Sort listings"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortMode)}
+            className="w-full text-xs font-bold bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-slate-800"
+          >
+            <option value="match">Sort: Smart Match</option>
+            <option value="newest">Sort: Newest</option>
+            <option value="hours">Sort: Shortest Hrs</option>
+          </select>
+
+          {/* Attribute Filters (Language / Location Type / Weekday-Weekend) */}
+          <div className="grid grid-cols-3 gap-1.5">
+            <select
+              aria-label="Filter by language"
+              value={languageFilter}
+              onChange={(e) => setLanguageFilter(e.target.value)}
+              className="text-[11px] font-semibold bg-white border border-slate-200 rounded-xl px-2 py-1.5"
+            >
+              <option value="All">All Languages</option>
+              {LANGUAGES_LIST.map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by setting"
+              value={locationFilter}
+              onChange={(e) => setLocationFilter(e.target.value as LocationType | "All")}
+              className="text-[11px] font-semibold bg-white border border-slate-200 rounded-xl px-2 py-1.5"
+            >
+              <option value="All">Any Setting</option>
+              <option value="public">Public Place</option>
+              <option value="home">Home Visit</option>
+              <option value="remote">Remote</option>
+            </select>
+
+            <select
+              aria-label="Filter by schedule"
+              value={scheduleFilter}
+              onChange={(e) => setScheduleFilter(e.target.value as "All" | "Weekdays" | "Weekends")}
+              className="text-[11px] font-semibold bg-white border border-slate-200 rounded-xl px-2 py-1.5"
+            >
+              <option value="All">Any Day</option>
+              <option value="Weekdays">Weekdays</option>
+              <option value="Weekends">Weekends</option>
+            </select>
+          </div>
+
+          {/* Category Chips */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button
+              type="button"
+              onClick={() => setCategory("All")}
+              className={`shrink-0 text-xs font-bold px-3 py-1.5 rounded-full border ${
+                category === "All"
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : "bg-white text-slate-600 border-slate-200"
+              }`}
+            >
+              All Categories
+            </button>
+            {SERVICE_CATEGORIES_META.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategory(cat.id)}
+                className={`shrink-0 text-xs font-bold px-3 py-1.5 rounded-full border ${
+                  category === cat.id
+                    ? "bg-care-600 text-white border-care-600"
+                    : "bg-white text-slate-700 border-slate-200"
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Listings Feed */}
       <section className="space-y-3">
@@ -319,10 +349,6 @@ export function DashboardClient() {
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] font-bold text-slate-700 mt-0.5">
-                      Service:{" "}
-                      <span className="text-care-700">{listing.service_name}</span>
-                    </p>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -343,60 +369,76 @@ export function DashboardClient() {
                   </div>
                 </div>
 
-                {/* Category + Risk Tier + Hours */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <CategoryPill category={listing.category} />
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${tierMeta.badgeClass}`}
-                  >
-                    Tier {listing.risk_tier}
-                  </span>
-                  <span className="text-[11px] font-extrabold bg-clementi-100 text-slate-900 px-2.5 py-0.5 rounded-full">
+                {/* Essentials: title, HP, place and time */}
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-base font-bold text-slate-900 leading-snug">
+                    {listing.title}
+                  </h3>
+                  <span className="shrink-0 text-xs font-extrabold bg-clementi-100 text-slate-900 px-2.5 py-1 rounded-full">
                     ~{formatHp(listing.estimated_hours)} HP
                   </span>
                 </div>
 
-                {/* Title & Description */}
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 leading-snug">{listing.title}</h3>
-                  {listing.description && (
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      {listing.description}
-                    </p>
-                  )}
-                </div>
-
-                {/* Item Sharing / What I Can't Do Notes */}
-                {listing.item_sharing_rules && (
-                  <p className="text-[11px] bg-teal-50 border border-teal-200 text-teal-800 rounded-xl px-2.5 py-1.5 font-medium">
-                    {listing.item_sharing_rules}
-                  </p>
-                )}
-
-                {listing.what_i_cant_do.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {listing.what_i_cant_do.map((item) => (
-                      <span
-                        key={item}
-                        className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md"
-                      >
-                        ✕ {item}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
                 {/* Location & Schedule */}
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                   <span className="inline-flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                    {listing.approx_location} ({listing.location_type})
+                    {listing.approx_location}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-slate-400" />
                     {listing.schedule_window}
                   </span>
                 </div>
+
+                {/* Everything else, on tap */}
+                <details className="group">
+                  <summary className="inline-flex cursor-pointer list-none items-center gap-1 py-1 text-xs font-bold text-care-700 [&::-webkit-details-marker]:hidden">
+                    <span className="group-open:hidden">More details</span>
+                    <span className="hidden group-open:inline">Less</span>
+                    <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="mt-2 space-y-3">
+                    {listing.description && (
+                      <p className="text-sm text-slate-700 leading-relaxed">
+                        {listing.description}
+                      </p>
+                    )}
+                    <p className="text-xs text-slate-700">
+                      Service: <strong className="text-care-700">{listing.service_name}</strong>
+                      {" · "}
+                      <span className="capitalize">{listing.location_type}</span>
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <CategoryPill category={listing.category} />
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${tierMeta.badgeClass}`}
+                      >
+                        Tier {listing.risk_tier}
+                      </span>
+                    </div>
+
+                    {/* Item Sharing / What I Can't Do Notes */}
+                    {listing.item_sharing_rules && (
+                      <p className="text-[11px] bg-teal-50 border border-teal-200 text-teal-800 rounded-xl px-2.5 py-1.5 font-medium">
+                        {listing.item_sharing_rules}
+                      </p>
+                    )}
+
+                    {listing.what_i_cant_do.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {listing.what_i_cant_do.map((item) => (
+                          <span
+                            key={item}
+                            className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md"
+                          >
+                            ✕ {item}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </details>
 
                 {/* Action Button or My Post Lifecycle Controls */}
                 {isOwn ? (
@@ -446,8 +488,8 @@ export function DashboardClient() {
                       {busyId === listing.id
                         ? "Opening Chat..."
                         : listing.listing_type === "request"
-                        ? "Offer to Help (Open Chat)"
-                        : "Request Help (Open Chat)"}
+                        ? "Offer to Help"
+                        : "Ask for Help"}
                     </span>
                   </button>
                 ) : (
