@@ -27,6 +27,7 @@ This roadmap sets out how to build Clementi Cares as a **web app**. It covers th
 |---|---|---|
 | **Matching is on the noticeboard only.** A member taps to respond to a listing from either side: a helper responds to a Request, or a member in need responds to an Offer. No automatic dispatch, no central or AI allocation. | 8 Dec 2026 | No matching engine is needed. "Best match" sorting may stay as a browsing aid only. |
 | **One admin role owns content, UI admin and membership admin.** The admin writes announcements and sends them to all members or to targeted groups (groups to be specified later). | 8 Dec 2026 | Announcements are posted by admins only. The data model must allow targeting groups later. |
+| **Hosting in two stages.** Stage 1: serverless hosting to confirm all features with the project manager and client. Stage 2: develop locally in Docker, and run production testing on a cloud server using the same Docker image. | 28 Dec 2026 | See [Section 4.3](#43-hosting-in-two-stages). The database stays on hosted Supabase in both stages. |
 
 ---
 
@@ -39,7 +40,7 @@ This roadmap sets out how to build Clementi Cares as a **web app**. It covers th
 | Back end and database | **Supabase** (Postgres, Auth, Row Level Security) | Business rules (ledger, balances, tier checks) live in the database, not only in the browser |
 | Sign-in | Supabase Auth with email verification and email link | Matches the orientation QR invite flow (Section 2.3.1.2) |
 | Notifications | Web Push through a service worker, queued in Postgres | Already built (see README) |
-| Hosting | **DigitalOcean App Platform** (Singapore region) | Deploys from GitHub, gives HTTPS automatically (needed for push alerts) |
+| Hosting | Stage 1: **Vercel** (serverless, Singapore region). Stage 2: **Docker** locally and on a cloud server | HTTPS is required for push alerts in both stages. See [Section 4.3](#43-hosting-in-two-stages) |
 | Demo Mode | Seeded Clementi personas, no database | For workshops and design reviews |
 
 **Main principle:** anything that affects credits, eligibility or safety must be enforced in the database through Postgres functions, constraints and Row Level Security. Checks in the browser are for convenience only, because anything in the browser can be bypassed.
@@ -51,22 +52,25 @@ This roadmap sets out how to build Clementi Cares as a **web app**. It covers th
 | Area | Status | Gaps to close |
 |---|---|---|
 | Registration, consent screens, walkthrough | Built | Confirm all required fields from Section 2.3.1.1 (email is required) |
-| Orientation QR invite and email verification | Partly built | Real invite links/QR codes per orientation session; admin view of who activated |
+| Orientation QR invite and email verification | Email verification built; invite **not built** | The sign-in page only has explanatory text. Needs real invite links/QR codes per orientation session and an admin view of who activated |
 | Profiles and Explore Neighbours | Built | Review fields against Section 2.3.3 mock-ups |
-| Offers and Requests directory, filters, statuses | Built | Keyword search check; tier rules when **publishing** are checked only in the browser |
-| Responding to a listing (noticeboard matching) | Built | Tier eligibility is not checked when a member **responds**, only later when hours are recorded |
+| Offers and Requests directory, filters, statuses | Built | Tier rules when **publishing** are enforced in the database by migration `202612280002` |
+| Responding to a listing (noticeboard matching) | Built | Tier eligibility when **responding** is enforced in the database by migration `202612280002` |
 | Chat tied to a listing, templates, lock after completion | Built | — |
-| Record hours, confirm, ledger, -2 floor | Built | "Edits allowed within X days" needs a value for X |
-| Starter credits | Built as **5.0** | **The spec says 2.** Needs confirming |
-| Transfers | Donate-only to the Caregiver Support Pool | Spec lists peer-to-peer transfers with limits as an option. Needs confirming |
-| Suspension after 2 months below zero | Tracked, not automated | Scheduled job to restrict or suspend accounts |
+| Record hours, confirm, ledger, -2 floor | Partly built | Wrong hours cannot be edited, rejected or cancelled: a 3-day edit window is saved but never used, and X is undecided. One chat can hold several pending exchanges, and each can be confirmed even after the chat locks |
+| Ratings and reviews | Built | Limited to the two people in a confirmed exchange by migration `202612280002` |
+| Statements | Partly built | Full ledger list and CSV only; no monthly statement view |
+| Starter credits | Built as **5.0** | **The spec says 2.** Needs confirming. Granted at sign-up, but the spec says on activation |
+| Transfers | Donate-only to the Caregiver Support Pool | No daily or weekly limits; admins cannot allocate credits from the pool. Spec lists peer-to-peer transfers with limits as an option. Needs confirming |
+| Suspension after 2 months below zero | Tracked, not automated | Scheduled job to restrict or suspend accounts. Suspension must also take effect first: today it only stops a member confirming hours as receiver, and "restricted" stops nothing |
+| Private member data | Built | Members see only neighbours' public profile fields; contact details, mobility notes and balance are limited to the member and staff by migration `202612280002`. Full review in Phase 4 |
 | Flags, disputes, ledger adjustments, audit logs | Built | Full Open → Under Review → Resolved workflow review |
 | Announcements | Built, sent to all | Only admins should post; targeting groups later |
 | Inactive member prompts | Admin list built | Sending the prompt; depends on the answers to questions 2–4 in Section 5.1 |
 | Push notifications | Built | Needs a production HTTPS deployment |
 | Admin metrics and ledger export | Partly built | All Section 4.1 metrics, including median time to match |
 | Data retention settings | Not built | Section 2.1.3 and 3.3 |
-| Automated tests and CI | Not built | — |
+| Automated tests and CI | Not built | No test script or CI workflow. `npm run lint` fails: Next 16 removed `next lint`, and there is no ESLint config |
 
 ---
 
@@ -106,20 +110,28 @@ This roadmap sets out how to build Clementi Cares as a **web app**. It covers th
 | Push notifications (on HTTPS) | Automated test suite and CI (started, not complete) |
 | Demo Mode for quick UI walkthroughs | |
 
-### 4.3 Deploying to DigitalOcean
+### 4.3 Hosting in two stages
 
-Recommended: **App Platform**, which builds from GitHub and handles HTTPS. A Droplet also works but needs a web server and certificates set up by hand.
+The database stays on **Supabase** (hosted) in both stages, because the app relies on Supabase sign-in and database rules. Only the web app moves.
 
-1. In DigitalOcean, create an App from the GitHub repository, branch `main`, region **Singapore**.
-2. Build command `npm run build`; run command `npm start`. App Platform supplies the port.
-3. Add the environment variables from `.env.example` (mark the secret ones as encrypted):
-   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_DISPATCH_SECRET`.
-   Leaving the two Supabase variables unset runs the app in Demo Mode, which is enough for a quick UI-only review.
-4. In Supabase → Authentication → URL Configuration, set the Site URL to the DigitalOcean app URL and add `<app URL>/auth/callback` as a redirect URL, or email verification links will fail.
-5. Add the Supabase webhook for push alerts described in the README, pointing at `<app URL>/api/push/dispatch`.
-6. Every push to `main` redeploys automatically. Use a separate branch or app for experiments so the review link stays stable.
+#### Stage 1: serverless, to confirm all features
 
-The database stays on **Supabase** (hosted), because the app relies on Supabase sign-in and database rules. DigitalOcean's own managed Postgres would not provide these.
+Recommended: **Vercel**, which builds Next.js from GitHub with no server to manage. Each branch gets its own preview link, so the project manager and client can check a feature before it reaches `main`. Functions run in Singapore (`vercel.json` sets region `sin1`).
+
+1. In Vercel, import the GitHub repository. It detects Next.js; keep the default build settings.
+2. Add the environment variables from `.env.example` (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_DISPATCH_SECRET`). Leaving the two Supabase variables unset runs the app in Demo Mode, which is enough for a UI-only review.
+3. In Supabase → Authentication → URL Configuration, set the Site URL to the Vercel URL and add `<app URL>/auth/callback` as a redirect URL, or email verification links will fail.
+4. Add the Supabase webhook for push alerts described in the README, pointing at `<app URL>/api/push/dispatch`.
+5. Every push to `main` redeploys the review link; other branches get preview links.
+
+Vercel's free Hobby plan is for non-commercial personal use. Check whether the pilot needs the Pro plan before sharing the link widely.
+
+#### Stage 2: Docker, for development and production testing
+
+- **Local development:** `docker compose up dev` runs the hot-reloading dev server on http://localhost:3000 with the same Node version as production. It reads `.env.local` if present, otherwise Demo Mode.
+- **Production image:** the `Dockerfile` builds a small standalone Next.js server (about 300 MB, runs as a non-root user, with a health check). Test it locally with `docker compose --env-file .env.local --profile prod up --build app`.
+- **Cloud server for production testing:** run the same image on a Linux server in Singapore (for example a DigitalOcean Droplet), behind a reverse proxy that provides HTTPS, such as Caddy or Nginx with Let's Encrypt. Build with the `NEXT_PUBLIC_*` values as build arguments (they are baked into the browser code) and pass the server-only secrets at run time with `--env-file`.
+- Point the Supabase Site URL, redirect URL and push webhook at the server's domain, as in Stage 1.
 
 ---
 
@@ -132,7 +144,8 @@ Each phase lists what it delivers and how we know it is finished. Phases 2 and 3
 **Goal:** a safe base to build on.
 
 - Set up separate **development, staging and production** Supabase projects. Migrations are applied in order from `supabase/migrations/`, never edited by hand in the dashboard.
-- Deploy staging on DigitalOcean App Platform over HTTPS (see [Section 4.3](#43-deploying-to-digitalocean)).
+- Deploy staging over HTTPS: serverless first, then Docker on a cloud server (see [Section 4.3](#43-hosting-in-two-stages)).
+- **Repair lint:** replace `next lint` (removed in Next 16) with ESLint and add a config.
 - Add **continuous integration**: lint, type check and tests on every pull request.
 - Add a test setup: unit tests for business rules, database tests for Postgres functions, and end-to-end tests for the main journeys (e.g. Playwright).
 - Settle the spec mismatches in [Section 6](#6-open-decisions) before building on them (starter credits, transfers, edit window).
@@ -148,19 +161,21 @@ Each phase lists what it delivers and how we know it is finished. Phases 2 and 3
    - Required fields, consent screens (community rules, privacy notice, safety disclaimer), and the short walkthrough.
 2. **Profiles (Section 2.3.3):** skills, interests, mobility constraints, languages, availability.
 3. **Listings (Sections 2.3.4, 3.1):**
-   - Create Offers and Requests using the 7 categories and 37 qualifying services with their risk tiers.
+   - Create Offers and Requests using the 7 categories and 36 qualifying services with their risk tiers.
    - Approximate location only; "What I can't do" checklist; Draft → Published → Paused → Closed.
-   - **Enforce tier requirements in the database when publishing** (Section 3.2).
+   - **Enforce tier requirements in the database when publishing** (Section 3.2). *Written: migration `202612280002`.*
 4. **Noticeboard matching (Section 5.2 decision):**
    - Browse, keyword search and filters (language, remote/in-person, weekday/weekend, category).
    - Tap to respond to an Offer or a Request, which opens a chat tied to the listing.
-   - **Check tier eligibility when responding**, so members are not matched to services they cannot take part in.
+   - **Check tier eligibility when responding**, so members are not matched to services they cannot take part in. *Written: migration `202612280002`.*
 5. **Chat (Section 2.3.5):** quick templates, address shared only in chat, chat locked once the exchange is complete.
 6. **Exchange and credits (Section 2.3.6):**
    - Provider records hours (0.5-hour steps), receiver confirms, credits move in one database transaction.
-   - Starter credits, -2 minimum balance and the 2-month rule, run as a scheduled job.
+   - Starter credits (granted on activation), -2 minimum balance and the 2-month rule, run as a scheduled job.
+   - Make **suspended** and **restricted** accounts take effect when posting, responding, chatting and recording hours. Do this before the scheduled job.
+   - Let the receiver reject, and the provider correct or cancel, hours that are still pending. Allow only one pending exchange per chat.
    - Edit window of X days, after which only an admin can adjust.
-   - Donate to the Caregiver Support Pool (and peer-to-peer transfers with daily or weekly limits, if confirmed).
+   - Donate to the Caregiver Support Pool with daily or weekly limits, and let admins allocate credits from it to members (and peer-to-peer transfers with daily or weekly limits, if confirmed).
 7. **Statements (Section 2.3.6.4):** balance, monthly statement, exchange history, download.
 
 **Done when:** the full journey works on staging for both directions (respond to a Request, respond to an Offer), and the ledger always balances in automated tests.
@@ -253,7 +268,10 @@ These need an answer from the client before or during the phase shown.
 | 7 | Quiet hours and contact limits | Phase 3 | Section 5.1, question 4 |
 | 8 | Which languages must the app's text support? | Phase 4 | Section 2.3.1.1 |
 | 9 | Data retention periods and PDPA requirements | Phase 4 | Section 3.3 |
-| 10 | Who owns the DigitalOcean and Supabase accounts (project manager or client)? | Week 1 | — |
+| 10 | Who owns the hosting (Vercel, cloud server) and Supabase accounts (project manager or client)? | Week 1 | — |
+| 11 | Which cloud server provider for Stage 2 production testing (for example a DigitalOcean Droplet in Singapore)? | Stage 2 | Section 4.3 |
+| 12 | **Basic repairs:** confirm Tier 3. The spec scores it 7 points (Tier 3) but labels it Tier 2. | Testing (prototype now uses Tier 3) | Section 3.1.2 |
+| 13 | What should a **restricted** account be unable to do, compared with a suspended one? | Phase 1 | Section 2.3.6.3 |
 
 ---
 

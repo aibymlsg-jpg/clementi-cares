@@ -264,11 +264,6 @@ export function ExploreClient() {
                     ))}
                   </div>
                 </div>
-                {selectedMember.mobility_constraints && (
-                  <p className="text-[11px] text-slate-600 pt-1">
-                    <strong>Mobility note:</strong> {selectedMember.mobility_constraints}
-                  </p>
-                )}
               </div>
 
               {/* Exchanges Made Bars matching Mockup 3 */}

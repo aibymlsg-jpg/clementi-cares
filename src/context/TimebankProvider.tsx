@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { getServiceDefinition } from "@/lib/clementi/catalog";
+import { evaluateTierQualification, getServiceDefinition } from "@/lib/clementi/catalog";
 import {
   DEMO_ANNOUNCEMENTS,
   DEMO_AUDIT_LOGS,
@@ -21,6 +21,7 @@ import { getSupabaseBrowserClient, isSupabaseConfigured } from "@/lib/supabase/c
 import {
   adminAdjustBalanceRpc,
   adminGrantTemporaryTierRpc,
+  adminUpdateMemberRpc,
   confirmExchangeRpc,
   createAnnouncement,
   createListing,
@@ -57,6 +58,7 @@ import type {
   HpLedgerEntry,
   Listing,
   ListingStatus,
+  MemberAdminUpdate,
   Profile,
   ReportCategory,
   ReportDispute,
@@ -148,12 +150,14 @@ interface TimebankContextValue {
     note: string
   ) => Promise<void>;
   staffPostAnnouncement: (title: string, body: string, tag: string) => Promise<void>;
+  /** Admin only: change role, status, VIP or groups for one or more members, audited. */
+  adminUpdateMembers: (updates: MemberAdminUpdate[], reason: string) => Promise<void>;
   signOut: () => Promise<void>;
   switchDemoPersona: (profileId: string) => void;
   resetDemoData: () => void;
 }
 
-const DEMO_STORAGE_KEY = "clementi_cares_demo_v2";
+const DEMO_STORAGE_KEY = "clementi_cares_demo_v3";
 
 function initialDemoState(): DemoState {
   return {
@@ -394,9 +398,27 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
       if (mode === "supabase") {
         const supabase = getSupabaseBrowserClient();
         if (!supabase) return;
-        await updateListingStatus(supabase, listingId, status);
+        try {
+          await updateListingStatus(supabase, listingId, status);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Could not update the listing.");
+          return;
+        }
         await loadSupabaseData();
         setToast(`Listing marked as ${status}.`);
+        return;
+      }
+      const target = demoState.listings.find((l) => l.id === listingId);
+      const owner = demoState.profiles.find((p) => p.id === target?.owner_id);
+      if (
+        status === "published" &&
+        target &&
+        owner &&
+        !evaluateTierQualification(owner, target.risk_tier, target.listing_type === "offer").allowed
+      ) {
+        setError(
+          `You do not currently meet the Tier ${target.risk_tier} requirements to publish this listing.`
+        );
         return;
       }
       const next = demoState.listings.map((l) =>
@@ -419,7 +441,13 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
       if (mode === "supabase") {
         const supabase = getSupabaseBrowserClient();
         if (!supabase) return null;
-        const thread = await openOrCreateThread(supabase, listing, activeProfile.id);
+        let thread: ChatThread;
+        try {
+          thread = await openOrCreateThread(supabase, listing, activeProfile.id);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Could not open the chat.");
+          return null;
+        }
         kickNotificationDispatch();
         await loadSupabaseData();
         return thread.id;
@@ -956,6 +984,9 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
   const staffPostAnnouncement = useCallback(
     async (title: string, body: string, tag: string) => {
       if (!activeProfile) return;
+      if (activeProfile.role !== "admin") {
+        throw new Error("Only System Admins can post announcements.");
+      }
       if (mode === "supabase") {
         const supabase = getSupabaseBrowserClient();
         if (!supabase) return;
@@ -974,6 +1005,82 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
       };
       persistDemo({ ...demoState, announcements: [ann, ...demoState.announcements] });
       setToast("Announcement published!");
+    },
+    [activeProfile, mode, loadSupabaseData, demoState, persistDemo]
+  );
+
+  const adminUpdateMembers = useCallback(
+    async (updates: MemberAdminUpdate[], reason: string) => {
+      if (!activeProfile || updates.length === 0) return;
+      if (activeProfile.role !== "admin") {
+        throw new Error("Only System Admins can manage members.");
+      }
+      if (!reason.trim()) {
+        throw new Error("A reason is required for the audit log.");
+      }
+      const selfLockout = updates.some(
+        (u) =>
+          u.id === activeProfile.id &&
+          ((u.patch.role && u.patch.role !== "admin") ||
+            (u.patch.account_status && u.patch.account_status !== "active"))
+      );
+      if (selfLockout) {
+        throw new Error("You cannot remove your own admin role or restrict your own account.");
+      }
+      const label = updates.length === 1 ? "Member updated." : `${updates.length} members updated.`;
+
+      if (mode === "supabase") {
+        const supabase = getSupabaseBrowserClient();
+        if (!supabase) return;
+        try {
+          for (const u of updates) {
+            await adminUpdateMemberRpc(supabase, u.id, u.patch, reason.trim());
+          }
+          setToast(label);
+        } finally {
+          await loadSupabaseData();
+        }
+        return;
+      }
+
+      const byId = new Map(updates.map((u) => [u.id, u.patch]));
+      const audits: AuditLogEntry[] = [];
+      const nextProfiles = demoState.profiles.map((p) => {
+        const patch = byId.get(p.id);
+        if (!patch) return p;
+        const next: Profile = {
+          ...p,
+          ...patch,
+          staff_groups: patch.staff_groups
+            ? Array.from(new Set(patch.staff_groups.map((g) => g.trim()).filter(Boolean))).sort()
+            : p.staff_groups,
+          vip_reason:
+            patch.is_vip === false ? "" : (patch.vip_reason ?? p.vip_reason).trim(),
+        };
+        const details: Record<string, unknown> = { reason: reason.trim() };
+        (["role", "account_status", "is_vip", "staff_groups"] as const).forEach((key) => {
+          if (JSON.stringify(next[key]) !== JSON.stringify(p[key])) {
+            details[key] = { from: p[key], to: next[key] };
+          }
+        });
+        audits.push({
+          id: `aud-${Date.now()}-${p.id}`,
+          actor_id: activeProfile.id,
+          action: "update_member",
+          target_user_id: p.id,
+          details,
+          created_at: new Date().toISOString(),
+          actor: { id: activeProfile.id, full_name: activeProfile.full_name },
+          target_user: { id: p.id, full_name: p.full_name },
+        });
+        return next;
+      });
+      persistDemo({
+        ...demoState,
+        profiles: nextProfiles,
+        auditLogs: [...audits, ...demoState.auditLogs],
+      });
+      setToast(label);
     },
     [activeProfile, mode, loadSupabaseData, demoState, persistDemo]
   );
@@ -1041,6 +1148,7 @@ export function TimebankProvider({ children }: { children: React.ReactNode }) {
         adminAdjustBalance,
         staffResolveDispute,
         staffPostAnnouncement,
+        adminUpdateMembers,
         signOut,
         switchDemoPersona,
         resetDemoData,

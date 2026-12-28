@@ -68,6 +68,11 @@ export interface Profile {
   temporary_tier_override: 2 | 3 | null;
   tier_override_expires_at: string | null;
   tier_override_reason: string;
+  /** Staff-designated VIP member (set by admins only). */
+  is_vip: boolean;
+  vip_reason: string;
+  /** Staff-assigned groups, e.g. orientation cohorts or residents' committees. */
+  staff_groups: string[];
   consent_rules_accepted_at: string | null;
   consent_privacy_accepted_at: string | null;
   consent_safety_accepted_at: string | null;
@@ -268,6 +273,20 @@ export interface CreateListingInput {
   languages: string[];
   item_sharing_rules?: string;
   status: ListingStatus;
+}
+
+/** Fields an admin may change on a member. Omitted fields stay unchanged. */
+export interface MemberAdminPatch {
+  role?: UserRole;
+  account_status?: AccountStatus;
+  is_vip?: boolean;
+  vip_reason?: string;
+  staff_groups?: string[];
+}
+
+export interface MemberAdminUpdate {
+  id: string;
+  patch: MemberAdminPatch;
 }
 
 export interface UpdateProfileInput {

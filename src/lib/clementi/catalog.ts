@@ -65,7 +65,10 @@ export const SERVICE_CATEGORIES_META: {
 ];
 
 /**
- * Exact Qualifying Services & Risk Tier Matrix from MVP Requirement Document v2 (Section 3.1.2)
+ * Qualifying Services & Risk Tier Matrix from MVP Requirement Document v2 (Section 3.1.2).
+ * Basic repairs is Tier 3: the spec scores it 7 points, although its label there says Tier 2.
+ * The database enforces its own copy (public.service_catalogue), so change a tier or service in
+ * both places, using a new migration.
  */
 export const QUALIFYING_SERVICES: QualifyingServiceDef[] = [
   // Home Help
@@ -80,7 +83,7 @@ export const QUALIFYING_SERVICES: QualifyingServiceDef[] = [
   {
     category: "Home Help",
     service: "Basic repairs",
-    tier: 2,
+    tier: 3,
     pointsBreakdown: "2+3+2",
     riskNotes: "Physical injury/property damage; home access; technical competence.",
     defaultLocationType: "home",

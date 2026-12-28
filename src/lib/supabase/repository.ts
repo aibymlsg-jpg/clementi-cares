@@ -18,32 +18,88 @@ import type {
   ReportTargetType,
   Review,
   UpdateProfileInput,
+  MemberAdminPatch,
 } from "../types";
 
 const PROFILE_SUMMARY_COLS =
   "id, full_name, role, planning_area, nearest_mrt, average_rating, reviews_count, total_exchanges_count, offers_completed_count, languages_spoken, temporary_tier_override, tier_override_expires_at";
 
-export async function fetchAllProfiles(supabase: SupabaseClient): Promise<Profile[]> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .order("created_at", { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => ({
+/** Columns any member may read; must match the grant in migration 202612280002. */
+const PUBLIC_PROFILE_COLS =
+  "id, role, full_name, planning_area, nearest_mrt, languages_spoken, member_tags, skills_offered, interests, typical_availability, bio, offers_completed_count, requests_completed_count, total_exchanges_count, average_rating, reviews_count, temporary_tier_override, tier_override_expires_at, onboarding_completed, created_at";
+
+/** Placeholders for the private fields of other members, which the database does not return. */
+const PRIVATE_PROFILE_DEFAULTS = {
+  account_status: "active",
+  mobile_number: "",
+  email: "",
+  postal_code: "",
+  preferred_language: "",
+  emergency_contact: "",
+  help_needed: [],
+  mobility_constraints: "",
+  experience_notes: "",
+  negative_balance_since: null,
+  repayment_due_at: null,
+  tier_override_reason: "",
+  consent_rules_accepted_at: null,
+  consent_privacy_accepted_at: null,
+  consent_safety_accepted_at: null,
+  walkthrough_completed: false,
+  last_active_at: "",
+  updated_at: "",
+} satisfies Partial<Profile>;
+
+function toProfile(row: Partial<Profile>): Profile {
+  return {
+    ...PRIVATE_PROFILE_DEFAULTS,
     ...(row as Profile),
-    hp_balance: Number(row.hp_balance ?? 5),
+    hp_balance: Number(row.hp_balance ?? 0),
     hours_provided: Number(row.hours_provided ?? 0),
     hours_received: Number(row.hours_received ?? 0),
     average_rating: Number(row.average_rating ?? 0),
-  }));
+    // Defaults keep the app working before migration 202612280001 is applied.
+    is_vip: Boolean(row.is_vip),
+    vip_reason: row.vip_reason ?? "",
+    staff_groups: Array.isArray(row.staff_groups) ? row.staff_groups : [],
+  };
+}
+
+/**
+ * Everyone's public profile, plus full details for the signed-in member
+ * (or for all members, if they are an admin or Community Navigator).
+ */
+export async function fetchAllProfiles(supabase: SupabaseClient): Promise<Profile[]> {
+  const [publicRes, fullRes] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select(PUBLIC_PROFILE_COLS)
+      .order("created_at", { ascending: true }),
+    supabase.rpc("get_full_profiles"),
+  ]);
+  if (publicRes.error) throw new Error(publicRes.error.message);
+
+  let fullRows = (fullRes.data ?? []) as Partial<Profile>[];
+  if (fullRes.error) {
+    // PGRST202: function not found, so migration 202612280002 is not applied yet.
+    if (fullRes.error.code !== "PGRST202") throw new Error(fullRes.error.message);
+    const legacy = await supabase.from("profiles").select("*");
+    if (legacy.error) throw new Error(legacy.error.message);
+    fullRows = (legacy.data ?? []) as Partial<Profile>[];
+  }
+
+  const fullById = new Map(fullRows.map((row) => [row.id, row]));
+  return ((publicRes.data ?? []) as Partial<Profile>[]).map((row) =>
+    toProfile(fullById.get(row.id) ?? row)
+  );
 }
 
 export async function updateProfile(
   supabase: SupabaseClient,
   userId: string,
   input: UpdateProfileInput
-): Promise<Profile> {
-  const { data, error } = await supabase
+): Promise<void> {
+  const { error } = await supabase
     .from("profiles")
     .update({
       full_name: input.full_name.trim(),
@@ -78,18 +134,8 @@ export async function updateProfile(
         ? { onboarding_completed: input.onboarding_completed }
         : {}),
     })
-    .eq("id", userId)
-    .select("*")
-    .single();
-
+    .eq("id", userId);
   if (error) throw new Error(error.message);
-  return {
-    ...(data as Profile),
-    hp_balance: Number(data.hp_balance ?? 5),
-    hours_provided: Number(data.hours_provided ?? 0),
-    hours_received: Number(data.hours_received ?? 0),
-    average_rating: Number(data.average_rating ?? 0),
-  };
 }
 
 export async function fetchListings(supabase: SupabaseClient): Promise<Listing[]> {
@@ -434,6 +480,24 @@ export async function adminAdjustBalanceRpc(
     p_delta: delta,
     p_reason_code: reasonCode,
     p_note: note,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function adminUpdateMemberRpc(
+  supabase: SupabaseClient,
+  targetUserId: string,
+  patch: MemberAdminPatch,
+  reason: string
+): Promise<void> {
+  const { error } = await supabase.rpc("admin_update_member", {
+    p_target_user_id: targetUserId,
+    p_role: patch.role ?? null,
+    p_account_status: patch.account_status ?? null,
+    p_is_vip: patch.is_vip ?? null,
+    p_vip_reason: patch.vip_reason ?? null,
+    p_staff_groups: patch.staff_groups ?? null,
+    p_reason: reason,
   });
   if (error) throw new Error(error.message);
 }

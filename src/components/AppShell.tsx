@@ -44,6 +44,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [toast, clearToast]);
 
   const hideChrome = pathname === "/auth" || pathname === "/onboarding";
+  // The admin console uses a wide, desktop-friendly layout without the member bottom nav.
+  const isConsole = pathname === "/admin" || pathname.startsWith("/admin/");
 
   const pageTitle =
     pathname === "/explore"
@@ -56,15 +58,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       ? "HP Credit Statement"
       : pathname === "/profile"
       ? "My Profile"
-      : pathname === "/admin"
-      ? "Navigator & Admin"
+      : isConsole
+      ? "Admin Console"
       : "Clementi Cares";
 
   const isStaff = profile?.role === "admin" || profile?.role === "navigator";
 
   return (
     <div className="min-h-dvh bg-[#e9e4da] flex justify-center">
-      <div className="w-full max-w-md min-h-dvh bg-[#faf9f5] flex flex-col relative shadow-xl border-x border-slate-200/80">
+      <div
+        className={`w-full min-h-dvh bg-[#faf9f5] flex flex-col relative shadow-xl border-x border-slate-200/80 ${
+          isConsole ? "max-w-7xl" : "max-w-md"
+        }`}
+      >
         {!hideChrome && (
           <header className="sticky top-0 z-30 bg-clementi-400 text-slate-950 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shadow-sm">
             <div className="flex items-center justify-between gap-2">
@@ -176,11 +182,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        {!hideChrome && <InstallPrompt />}
+        {!hideChrome && !isConsole && <InstallPrompt />}
 
-        <main className={`flex-1 ${hideChrome ? "" : "px-4 pt-3 pb-24"}`}>{children}</main>
+        <main
+          className={`flex-1 ${
+            hideChrome ? "" : isConsole ? "px-4 lg:px-6 pt-4 pb-10" : "px-4 pt-3 pb-24"
+          }`}
+        >
+          {children}
+        </main>
 
-        {!hideChrome && <BottomNav />}
+        {!hideChrome && !isConsole && <BottomNav />}
       </div>
     </div>
   );

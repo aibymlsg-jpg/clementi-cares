@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Docker builds set NEXT_OUTPUT=standalone for a small self-contained server.
+  // Serverless hosting (Vercel) and `npm start` use the default output.
+  ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" } : {}),
   async headers() {
     return [
       {

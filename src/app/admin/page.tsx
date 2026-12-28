@@ -1,5 +1,5 @@
-import { AdminClient } from "@/components/AdminClient";
+import { AdminOverview } from "@/components/admin/AdminOverview";
 
 export default function AdminPage() {
-  return <AdminClient />;
+  return <AdminOverview />;
 }

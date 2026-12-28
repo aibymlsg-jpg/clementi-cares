@@ -23,7 +23,7 @@ A mobile-first, PWA-ready intergenerational neighbourhood timebanking platform f
    - **Dual Offers & Requests Directory** (`Draft / Published / Paused / Closed`) with category, language, setting (`public` / `home` / `remote`) and weekday/weekend filters.
    - **"Best match" sorting** (`src/lib/matching/engine.ts`) ranks listings by topic, proximity, language and schedule fit and shows a relevance score. It only helps members browse; it never creates a match by itself.
    - **Explore Neighbours** (`/explore`) with profile detail modals showing tenure, star ratings, Offers vs Requests bar counts, and reviews.
-   - **7 Approved Categories & 37 Qualifying Services** with **Tier 1 / 2 / 3 Risk Matrix** & `"What I can't do"` scope boundaries (`src/lib/clementi/catalog.ts`).
+   - **7 Approved Categories & 36 Qualifying Services** with **Tier 1 / 2 / 3 Risk Matrix** & `"What I can't do"` scope boundaries (`src/lib/clementi/catalog.ts`).
 5. **In-App Chat, Record Hours & Safeguarding**
    - Listing-tied chat (`/exchanges`) with quick reply templates, approximate-address privacy guard, **`±0.5h` Record Hours** confirmation flow, **automatic chat lock** after completion, and **Gratitude Reviews**.
    - Flagging/reporting (`unsafe`, `spam`, `inappropriate`, `no-show`, `boundary_violation`, `hours_disagreement`), Navigator/Admin Dispute Queue, Inactive Member Nudges, and Announcements (`/admin`).
@@ -41,6 +41,31 @@ npm run typecheck  # optional: TypeScript check
 - **Supabase:** copy `.env.example` to `.env.local`, fill in your project keys, then apply the migrations in `supabase/migrations/` in order:
   1. `202611270001_init_kampung_timebank.sql` (core schema, ledger, roles)
   2. `202612040001_push_notifications.sql` (push notifications, see below)
+  3. `202612280001_admin_member_management.sql` (VIP, staff groups, audited member changes)
+  4. `202612280002_security_hardening.sql` (tier rules, private profile data, review and chat checks). On a live site, deploy the app **before** applying this one; older app versions cannot load profiles after it.
+
+### Docker
+
+```bash
+docker compose up dev                                            # dev server in Docker, http://localhost:3000
+docker compose --env-file .env.local --profile prod up --build app  # production image, as on the cloud server
+```
+
+Hosting runs in two stages: serverless (Vercel) to confirm features, then Docker on a cloud server for
+production testing. See the roadmap, [Section 4.3](docs/roadmap.md#43-hosting-in-two-stages).
+
+## Admin Console (`/admin`)
+
+For System Admins and Community Navigators, with a wide desktop layout that also works on phones.
+
+- **Members:** browse by **status** (active, restricted, suspended, registration incomplete, inactive,
+  negative balance), **privilege** (role, risk tier, temporary tier access), **segment** (seniors,
+  caregivers, volunteers, youth helpers), **VIP**, and staff-assigned **groups** (orientation cohorts,
+  residents' committees). Search, sort, CSV export, a detail panel per member, and bulk actions.
+- Only admins change role, status, VIP or groups, always with a reason saved to the audit log
+  (`admin_update_member`). Admins cannot remove their own admin role or restrict themselves.
+- **Overview** (what needs attention), **Safeguarding**, **Credits & tiers**, **Announcements**
+  (admins only) and the **Audit log**.
 
 ## Documentation
 
